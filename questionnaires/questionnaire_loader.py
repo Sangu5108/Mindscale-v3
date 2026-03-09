@@ -1,5 +1,5 @@
 """
-MindGuard AI - Questionnaire Loader
+MindScale AI - Questionnaire Loader
 Loads and registers available questionnaires from questionnaire modules.
 """
 
@@ -68,3 +68,4 @@ def interpret_score(questionnaire_id: str, score: int) -> dict | None:
     if module is None or not hasattr(module, "interpret_score"):
         return None
     return module.interpret_score(score)
+

@@ -1,5 +1,5 @@
 """
-MindGuard AI - GAD-7 (Generalized Anxiety Disorder 7-item scale)
+MindScale AI - GAD-7 (Generalized Anxiety Disorder 7-item scale)
 7-item anxiety screening. Over the last 2 weeks.
 """
 
@@ -58,3 +58,4 @@ def interpret_score(score: int) -> dict:
         return {"severity": "Moderate", "level": "moderate", "recommendation": "Consider treatment plan, counseling, or follow-up."}
     else:
         return {"severity": "Severe", "level": "severe", "recommendation": "Active treatment is recommended. Please consult a healthcare provider."}
+

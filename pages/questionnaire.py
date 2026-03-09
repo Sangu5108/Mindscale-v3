@@ -1,153 +1,150 @@
-"""
-MindGuard AI - Simple Daily Questionnaire Page
-
-Collects a short daily check-in and converts answers into a 0–100 score.
-Stores the result in SQLite and shows the final score.
-"""
-
-import json
 import streamlit as st
-
-from database.db import init_db, save_score, save_questionnaire_response
-
-
-# Fixed questionnaire ID for storage
-QUESTIONNAIRE_ID = "daily_checkin"
-
-
-def _score_morning_status(answer: str) -> int:
-    """Map morning status text to 0–100."""
-    scale = [
-        "awful",
-        "very bad",
-        "bad",
-        "not great",
-        "okay",
-        "good",
-        "very good",
-        "excellent",
-        "perfect",
-    ]
-    if answer not in scale:
-        return 50
-    idx = scale.index(answer)
-    return int(round(idx * (100 / (len(scale) - 1))))
-
-
-def _score_sleep_quality(answer: str) -> int:
-    """Map sleep quality text to 0–100."""
-    mapping = {
-        "very poor": 10,
-        "poor": 30,
-        "average": 50,
-        "good": 75,
-        "excellent": 95,
-    }
-    return mapping.get(answer, 50)
-
-
-def _score_current_emotion(answer: str) -> int:
-    """Map current emotion to 0–100."""
-    mapping = {
-        "happy": 90,
-        "calm": 80,
-        "stressed": 45,
-        "anxious": 40,
-        "sad": 35,
-        "angry": 30,
-    }
-    return mapping.get(answer, 50)
-
-
-def calculate_questionnaire_score(responses: dict) -> int:
-    """
-    Calculate overall 0–100 score from responses dict:
-    {
-        "morning_status": "...",
-        "sleep_quality": "...",
-        "current_emotion": "...",
-    }
-    """
-    m = _score_morning_status(responses["morning_status"])
-    s = _score_sleep_quality(responses["sleep_quality"])
-    e = _score_current_emotion(responses["current_emotion"])
-    return int(round((m + s + e) / 3))
-
+import json
+import time
+from questionnaire_engine import QuestionnaireRenderer, calculate_composite_index
+from emotion_engine.emotion_sampler import EmotionSampler
+from emotion_engine.emotion_scoring import get_session_summary
+from database.db import (
+    save_granular_responses, 
+    save_assessment_summary, 
+    get_all_latest_granular_responses
+)
 
 def render():
-    """Render the simple daily questionnaire page."""
-    init_db()
-
-    st.markdown("# 📋 Daily Check-in")
-    st.markdown("A short daily questionnaire to capture how you're doing right now.")
+    st.markdown("# 📝 Holistic Assessment Center")
+    st.markdown("Please complete the following assessments to help us understand your wellness profile.")
     st.markdown("---")
 
-    with st.form("daily_questionnaire_form"):
-        morning_status = st.selectbox(
-            "1. Morning status",
-            options=[
-                "awful",
-                "very bad",
-                "bad",
-                "not great",
-                "okay",
-                "good",
-                "very good",
-                "excellent",
-                "perfect",
-            ],
-        )
-
-        sleep_quality = st.selectbox(
-            "2. Sleep quality (last night)",
-            options=["very poor", "poor", "average", "good", "excellent"],
-        )
-
-        current_emotion = st.selectbox(
-            "3. Current emotion",
-            options=["happy", "calm", "stressed", "anxious", "sad", "angry"],
-        )
-
-        submitted = st.form_submit_button("Submit")
-
-    if not submitted:
+    user_id = st.session_state.get("user_id")
+    if not user_id:
+        st.info("Please log in to take assessments.")
         return
 
-    responses = {
-        "morning_status": morning_status,
-        "sleep_quality": sleep_quality,
-        "current_emotion": current_emotion,
-    }
-
-    score = calculate_questionnaire_score(responses)
-    st.session_state.questionnaire_score = score
-
-    # Store in database if user is logged in
-    user_id = st.session_state.get("user_id")
-    if user_id:
-        save_questionnaire_response(
-            user_id=user_id,
-            questionnaire_id=QUESTIONNAIRE_ID,
-            responses=json.dumps(responses),
-            total_score=score,
-        )
-        save_score(user_id, QUESTIONNAIRE_ID, float(score))
-
-    st.markdown("---")
-    st.subheader("Result")
-
-    col1, col2 = st.columns(2)
-    with col1:
-        st.metric("Questionnaire Score", f"{score} / 100")
-    with col2:
-        if score >= 80:
-            summary = "You're doing great today."
-        elif score >= 60:
-            summary = "You seem to be doing okay."
-        elif score >= 40:
-            summary = "You might be under some stress."
+    # --- Emotion Engine Integration ---
+    if "emotion_sampler" not in st.session_state:
+        st.session_state.emotion_sampler = EmotionSampler(user_id)
+    
+    sampler = st.session_state.emotion_sampler
+    
+    col_c, col_s = st.columns([1, 1])
+    with col_c:
+        consent = sampler.camera.request_consent()
+    
+    if consent:
+        if "baseline_emotion" not in st.session_state:
+            if st.button("🚀 Start Baseline Capture"):
+                sampler.capture_baseline()
+                st.rerun()
         else:
-            summary = "You're having a tough time today."
-        st.metric("Summary", summary)
+            with col_s:
+                sampler.camera.show_status()
+    else:
+        # If user revokes consent, release camera
+        sampler.camera.release()
+        if "baseline_emotion" in st.session_state:
+            del st.session_state.baseline_emotion
+            st.session_state.emotion_log = []
 
-    st.success("Your responses and score have been saved (if you're logged in).")
+    # Initialize Engine
+    import os
+    from pathlib import Path
+    
+    # Secure path to schema relative to this file
+    base_dir = Path(__file__).parent.parent
+    schema_path = base_dir / "questionnaire_engine" / "schema.json"
+    
+    active_sampler = sampler if (consent and "baseline_emotion" in st.session_state) else None
+    renderer = QuestionnaireRenderer(str(schema_path), sampler=active_sampler)
+    schema = renderer.schema
+    
+    # Get all questionnaire IDs from schema
+    q_ids = [q['id'] for q in schema['questionnaires']]
+    num_steps = len(q_ids)
+    
+    # Track current step in session state
+    if "current_q_step" not in st.session_state:
+        st.session_state.current_q_step = 0
+        
+    current_idx = st.session_state.current_q_step
+    
+    # Progress indicator
+    st.progress((current_idx) / num_steps)
+    st.write(f"Step {current_idx + 1} of {num_steps}")
+
+    selected_id = q_ids[current_idx]
+    
+    # Determine button label
+    is_last_step = current_idx == (num_steps - 1)
+    btn_label = "Complete Assessment & Finalize" if is_last_step else "Next Assessment ➡️"
+    
+    # Render the current questionnaire
+    answers = renderer.render(selected_id, button_label=btn_label)
+    
+    if answers:
+        # Store answers for the current step in session state
+        st.session_state[f"answers_{selected_id}"] = answers
+
+        # If not last step, just move forward
+        if not is_last_step:
+            st.session_state.current_q_step += 1
+            st.success(f"Part {current_idx + 1} complete! Moving to next section...")
+            st.rerun()
+        else:
+            # Final Submission Logic
+            st.write("🔄 Finalizing your wellness profile...")
+            
+            # 1. Collect all answers from session state
+            all_responses = {}
+            for q_id in q_ids:
+                q_answers = st.session_state.get(f"answers_{q_id}", {})
+                all_responses[q_id] = q_answers
+                
+            # 2. Save granular responses to DB
+            save_granular_responses(user_id, all_responses)
+            
+            # 3. Calculate and save composite summary
+            composite_data = calculate_composite_index(schema, all_responses)
+            save_assessment_summary(
+                user_id=user_id,
+                composite_score=composite_data['composite_score'],
+                overall_risk=composite_data['overall_risk'],
+                individual_scores=composite_data['individual_scores']
+            )
+            # 4. Handle Emotion Engine Finalization
+            if active_sampler:
+                # Release camera immediately
+                active_sampler.camera.release()
+                st.info("📸 Camera released and session closed.")
+            
+            # 5. Trigger MCI Update
+            from utils.scoring_service import calculate_and_save_mci
+            calculate_and_save_mci(user_id)
+            
+            # 6. Clean up session state
+            st.session_state.current_q_step = 0
+            for q_id in q_ids:
+                if f"answers_{q_id}" in st.session_state:
+                    del st.session_state[f"answers_{q_id}"]
+            
+            if "baseline_emotion" in st.session_state:
+                del st.session_state.baseline_emotion
+            if "emotion_log" in st.session_state:
+                st.session_state.emotion_log = []
+            
+            st.balloons()
+            st.success("✨ All assessments completed! Your wellness profile has been updated.")
+            if st.button("Go to Dashboard"):
+                # Simplified navigation
+                st.session_state.current_page = "Dashboard"
+                st.rerun()
+
+    # Reset option if someone wants to start over
+    if current_idx > 0:
+        st.markdown("---")
+        if st.button("🗑️ Start Over"):
+            st.session_state.current_q_step = 0
+            # Also clear current answers
+            for q_id in q_ids:
+                if f"answers_{q_id}" in st.session_state:
+                    del st.session_state[f"answers_{q_id}"]
+            st.rerun()

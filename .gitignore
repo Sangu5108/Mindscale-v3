@@ -1,0 +1,20 @@
+# Streamlit sensitive files
+.streamlit/secrets.toml
+.streamlit/config.toml
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+env/
+venv/
+ENV/
+
+# Database
+MindScale.db
+*.db
+
+# OS
+.DS_Store
+Thumbs.db

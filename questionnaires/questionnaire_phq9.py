@@ -1,5 +1,5 @@
 """
-MindGuard AI - PHQ-9 (Patient Health Questionnaire)
+MindScale AI - PHQ-9 (Patient Health Questionnaire)
 9-item depression screening. Over the last 2 weeks.
 """
 
@@ -62,3 +62,4 @@ def interpret_score(score: int) -> dict:
         return {"severity": "Moderately severe", "level": "moderately_severe", "recommendation": "Active treatment is recommended."}
     else:
         return {"severity": "Severe", "level": "severe", "recommendation": "Immediate treatment is recommended. Please consult a healthcare provider."}
+

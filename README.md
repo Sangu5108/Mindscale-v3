@@ -1,11 +1,11 @@
-# MindGuard AI 🛡️
+# MindScale AI 🛡️
 
 A modular Streamlit application for mental wellness.
 
 ## Structure
 
 ```
-mindguard-ai/
+mindscale-ai/
 ├── app.py              # Main entry point
 ├── database/
 │   └── db.py           # SQLite database
@@ -25,7 +25,7 @@ mindguard-ai/
 ## Setup
 
 ```bash
-cd mindguard-ai
+cd mindscale-ai
 pip install -r requirements.txt
 streamlit run app.py
 ```
@@ -44,3 +44,4 @@ streamlit run app.py
 - NLP text analysis
 - Voice analysis
 - AI Chatbot
+

@@ -1,5 +1,5 @@
 """
-MindGuard AI - Main Application Entry Point
+MindScale AI - Main Application Entry Point
 A modular Streamlit application for mental wellness.
 """
 
@@ -8,17 +8,17 @@ import streamlit as st
 from auth.auth import init_session_state, render_login, logout_user
 from pages import (
     dashboard,
-    emotion_detection,
     questionnaire,
     nlp_analysis,
     voice_analysis,
     chatbot,
     nearby_clinics,
+    goal_tracker,
 )
 
 # Page configuration
 st.set_page_config(
-    page_title="MindGuard AI",
+    page_title="MindScale AI",
     page_icon="🛡️",
     layout="wide",
     initial_sidebar_state="expanded"
@@ -145,20 +145,23 @@ st.markdown(
 )
 
 
+# Google Fit OAuth callback removed (Feature deprecated)
+
+
 def render_sidebar():
     """Render navigation sidebar with page selection."""
-    st.sidebar.markdown("## 🛡️ MindGuard AI")
+    st.sidebar.markdown("## 🛡️ MindScale AI")
     st.sidebar.markdown("---")
 
     # Define pages for navigation
     pages = {
         "Dashboard": dashboard,
-        "Emotion Detection": emotion_detection,
         "Questionnaire": questionnaire,
         "NLP Analysis": nlp_analysis,
         "Voice Analysis": voice_analysis,
         "Nearby Clinics": nearby_clinics,
         "Chatbot": chatbot,
+        "Goal Tracker": goal_tracker,
     }
 
     # Store page names for session state
@@ -194,6 +197,8 @@ def main():
     # Initialize session state
     init_session_state()
 
+    # Google Fit callback removed
+
     # Show login if not authenticated
     if not st.session_state.get("logged_in", False):
         render_login()
@@ -202,9 +207,23 @@ def main():
     # Render sidebar and get selected page module
     page_module = render_sidebar()
 
+    # --- Daily Goal Check-In Trigger ---
+    from utils.goal_service import check_daily_recorded
+    from pages.goal_tracker import render_daily_checkin
+    
+    user_id = st.session_state.get("user_id")
+    if user_id and not st.session_state.get("daily_checkin_completed", False):
+        if not check_daily_recorded(user_id):
+            render_daily_checkin()
+            st.sidebar.warning("⏰ Daily Goal Check-In Pending")
+            return # Stop here to show the check-in
+        else:
+            st.session_state.daily_checkin_completed = True
+
     # Render the selected page
     page_module.render()
 
 
 if __name__ == "__main__":
     main()
+

@@ -1,4 +1,4 @@
-"""MindGuard AI - Questionnaires package."""
+"""MindScale AI - Questionnaires package."""
 
 from .questionnaire_loader import (
     get_available_questionnaires,
@@ -15,3 +15,4 @@ __all__ = [
     "calculate_score",
     "interpret_score",
 ]
+

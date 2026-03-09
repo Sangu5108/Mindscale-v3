@@ -1,5 +1,5 @@
 """
-MindGuard AI - Scoring Utilities
+MindScale AI - Scoring Utilities
 Helper functions for score calculation and display.
 """
 
@@ -90,3 +90,43 @@ def combine_scores(
         "final_score": final_score_rounded,
         "grade": grade,
     }
+
+
+def compute_wellness_score(steps: float, sleep_hours: float, avg_hr: float) -> float:
+    """
+    Compute a 0–100 wellness score from Google Fit data.
+
+    Weights:
+    - Sleep consistency / duration: 40%
+    - Activity level (steps): 35%
+    - Heart rate stability: 25%
+    """
+
+    # Normalize steps: 0 at 0, 100 near 10k+ steps
+    steps_norm = max(0.0, min(1.0, float(steps) / 10000.0))
+
+    # Sleep: target 7–9 hours, drop off outside that range
+    sleep = float(sleep_hours)
+    if sleep <= 0:
+        sleep_norm = 0.0
+    elif 7 <= sleep <= 9:
+        sleep_norm = 1.0
+    elif sleep < 7:
+        sleep_norm = max(0.0, (sleep - 4) / 3.0)  # 4h -> 0, 7h -> 1
+    else:
+        sleep_norm = max(0.0, (11 - sleep) / 2.0)  # 9h -> 1, 11h -> 0
+
+    # Heart rate: assume 50–75 bpm is "calm"; penalize much higher/lower
+    hr = float(avg_hr)
+    if hr <= 0:
+        hr_norm = 0.0
+    elif 50 <= hr <= 75:
+        hr_norm = 1.0
+    elif hr < 50:
+        hr_norm = max(0.0, (hr - 40) / 10.0)  # 40->0, 50->1
+    else:
+        hr_norm = max(0.0, (90 - hr) / 15.0)  # 75->1, 90->0
+
+    score_0_1 = 0.4 * sleep_norm + 0.35 * steps_norm + 0.25 * hr_norm
+    return round(score_0_1 * 100, 1)
+

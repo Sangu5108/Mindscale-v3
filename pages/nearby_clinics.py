@@ -1,5 +1,5 @@
 """
-MindGuard AI - Nearby Clinics Page
+MindScale AI - Nearby Clinics Page
 
 Find nearby hospitals/clinics using OpenStreetMap (Nominatim + Overpass).
 """
@@ -27,7 +27,7 @@ def reverse_geocode(lat: float, lon: float) -> Optional[str]:
                 "zoom": 18,
                 "addressdetails": 1,
             },
-            headers={"User-Agent": "MindGuardAI/1.0 (Streamlit)"},
+            headers={"User-Agent": "MindScaleAI/1.0 (Streamlit)"},
             timeout=10,
         )
         resp.raise_for_status()
@@ -48,7 +48,7 @@ def geocode_location(query: str) -> Optional[Tuple[float, float, str]]:
         resp = requests.get(
             NOMINATIM_URL,
             params={"q": query, "format": "json", "limit": 1},
-            headers={"User-Agent": "MindGuardAI/1.0 (Streamlit)"},
+            headers={"User-Agent": "MindScaleAI/1.0 (Streamlit)"},
             timeout=10,
         )
         resp.raise_for_status()
@@ -98,7 +98,7 @@ def fetch_nearby_hospitals(
         resp = requests.post(
             OVERPASS_URL,
             data=query,
-            headers={"User-Agent": "MindGuardAI/1.0 (Streamlit)"},
+            headers={"User-Agent": "MindScaleAI/1.0 (Streamlit)"},
             timeout=30,
         )
         resp.raise_for_status()
@@ -212,4 +212,5 @@ def render():
                 f"Address: `{h['address'] or 'Not available'}`"
             )
             st.markdown("---")
+
 
