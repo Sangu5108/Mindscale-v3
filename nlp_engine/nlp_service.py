@@ -1,5 +1,13 @@
 import re
+import nltk
 from textblob import TextBlob
+
+# Ensure NLTK data is downloaded for TextBlob
+try:
+    nltk.data.find('tokenizers/punkt')
+except LookupError:
+    nltk.download('punkt')
+    nltk.download('averaged_perceptron_tagger')
 
 def analyze_text(text):
     """
