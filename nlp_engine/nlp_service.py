@@ -1,17 +1,27 @@
 import re
+import os
 import nltk
 from textblob import TextBlob
 
-# Standard NLTK data required for TextBlob
+# Ensure NLTK data is available in a predictable location
+nltk_data_path = os.path.join(os.path.expanduser("~"), "nltk_data")
+if not os.path.exists(nltk_data_path):
+    os.makedirs(nltk_data_path, exist_ok=True)
+if nltk_data_path not in nltk.data.path:
+    nltk.data.path.append(nltk_data_path)
+
 def ensure_nltk_data():
-    try:
-        nltk.data.find('tokenizers/punkt')
-    except LookupError:
-        nltk.download('punkt', quiet=True)
-    try:
-        nltk.data.find('taggers/averaged_perceptron_tagger')
-    except LookupError:
-        nltk.download('averaged_perceptron_tagger', quiet=True)
+    requirements = [
+        ('tokenizers/punkt', 'punkt'),
+        ('tokenizers/punkt_tab', 'punkt_tab'),
+        ('taggers/averaged_perceptron_tagger', 'averaged_perceptron_tagger'),
+        ('taggers/averaged_perceptron_tagger_eng', 'averaged_perceptron_tagger_eng')
+    ]
+    for path, package in requirements:
+        try:
+            nltk.data.find(path)
+        except (LookupError, AttributeError):
+            nltk.download(package, quiet=True)
 
 ensure_nltk_data()
 
