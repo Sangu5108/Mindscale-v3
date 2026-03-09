@@ -2,12 +2,18 @@ import re
 import nltk
 from textblob import TextBlob
 
-# Ensure NLTK data is downloaded for TextBlob
-try:
-    nltk.data.find('tokenizers/punkt')
-except LookupError:
-    nltk.download('punkt')
-    nltk.download('averaged_perceptron_tagger')
+# Standard NLTK data required for TextBlob
+def ensure_nltk_data():
+    try:
+        nltk.data.find('tokenizers/punkt')
+    except LookupError:
+        nltk.download('punkt', quiet=True)
+    try:
+        nltk.data.find('taggers/averaged_perceptron_tagger')
+    except LookupError:
+        nltk.download('averaged_perceptron_tagger', quiet=True)
+
+ensure_nltk_data()
 
 def analyze_text(text):
     """
