@@ -31,24 +31,27 @@ def render():
         consent = sampler.camera.request_consent()
     
     if consent:
-        if "baseline_emotion" not in st.session_state:
-            st.info("👋 To begin, let's capture your baseline mood. Please look at the camera and click the button below.")
-            baseline_photo = st.camera_input("Capture Baseline Mood", key="baseline_cam")
-            if baseline_photo:
-                with st.spinner("Analyzing baseline..."):
-                    sampler.capture_snapshot(baseline_photo, label="Baseline")
-                    st.success("✅ Baseline captured! You may now proceed.")
-                    time.sleep(1)
-                    st.rerun()
-        else:
-            st.success("🟢 Emotion Analysis Active")
-            # For each step, we can optionally ask for a quick snap
-            if st.session_state.get("current_q_step", 0) % 2 == 0:  # Every 2nd section
-                with st.expander("📸 Optional: Quick Emotion Sync"):
-                    snap = st.camera_input("Sync Mood", key=f"snap_{st.session_state.current_q_step}")
-                    if snap:
-                        sampler.capture_snapshot(snap, label="Assessment Sync", question_id=f"step_{st.session_state.current_q_step}")
-                        st.toast("Mood synced!")
+        with st.sidebar:
+            st.divider()
+            if "baseline_emotion" not in st.session_state:
+                st.warning("⚠️ **Baseline Required**")
+                st.info("👋 To begin, capture your baseline mood below.")
+                baseline_photo = st.camera_input("Capture Baseline Mood", key="persistent_camera")
+                if baseline_photo:
+                    with st.spinner("Analyzing baseline..."):
+                        sampler.capture_snapshot(baseline_photo, label="Baseline")
+                        st.success("✅ Baseline captured!")
+                        time.sleep(1)
+                        st.rerun()
+            else:
+                st.success("🟢 Emotion Analysis Active")
+                st.info("📸 Use the camera below to sync your mood whenever requested or if you feel a shift.")
+                snap = st.camera_input("Sync Mood Snapshot", key="persistent_camera")
+                if snap:
+                    # Determine current step context
+                    q_step = st.session_state.get("current_q_step", 0)
+                    sampler.capture_snapshot(snap, label="Assessment Sync", question_id=f"step_{q_step}")
+                    st.toast("Mood synced for this section!")
     else:
         # If user revokes consent
         if "baseline_emotion" in st.session_state:
