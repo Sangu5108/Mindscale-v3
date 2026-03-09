@@ -31,16 +31,9 @@ class QuestionnaireRenderer:
         answers = st.session_state[f"answers_{q_id}"]
         form_id = f"form_{q_id}"
         
-        # Periodic sampling check
+        # Periodic sampling check (Disabled in snapshot model)
         if self.sampler:
-            # Check high risk state (triggered by recent answers)
-            high_risk = st.session_state.get("emotion_high_risk_active", False)
-            # If high risk was set more than 15s ago, disable it
-            if high_risk and time.time() - st.session_state.get("emotion_high_risk_start", 0) > 15:
-                st.session_state.emotion_high_risk_active = False
-                high_risk = False
-                
-            self.sampler.handle_periodic_sampling(high_risk=high_risk)
+            pass
 
         with st.container():
             for q in q_data['questions']:
@@ -74,13 +67,11 @@ class QuestionnaireRenderer:
                     new_val = values[selection]
                     if new_val != prev_val:
                         answers[q['id']] = new_val
-                        # If Depression/Anxiety and score >= 2, trigger high risk sampling
+                        # If Depression/Anxiety and score >= 2, trigger high risk scoring
                         if q_id in ['depression_phq9', 'anxiety_gad7'] and new_val >= 2:
                             st.session_state.emotion_high_risk_active = True
                             st.session_state.emotion_high_risk_start = time.time()
-                            if self.sampler:
-                                # Instant sample for the high-risk trigger
-                                self.sampler.sample_now(f"{q_id}_{q['id']}")
+                            # (Snapshot handled manually in UI if needed)
                     
                 elif q['type'] == 'slider':
                     current_val = answers.get(q['id'], q.get('min_val', 0))
