@@ -86,8 +86,21 @@ def compute_stress_score(features: Dict[str, float]) -> Tuple[int, str]:
 
 def render():
     """Render the voice analysis page."""
-    st.markdown("# 🎤 Voice & sentiment Analysis")
-    st.markdown("Record your voice to analyze both acoustic stress and emotional sentiment.")
+    if st.session_state.get("journey_active", False):
+        st.markdown("<div style='text-align: center; color: #64748b; font-weight: 700; font-size: 0.9rem; letter-spacing: 0.1em; text-transform: uppercase;'>Step 3 of 5</div>", unsafe_allow_html=True)
+        st.progress(0.6)
+        st.markdown("<br>", unsafe_allow_html=True)
+
+    col1, col2 = st.columns([3, 1])
+    with col1:
+        st.markdown("<h1>🎤 Emotion & Voice Analysis</h1>", unsafe_allow_html=True)
+        st.markdown("<p style='color: #64748b;'>Record your voice to analyze both acoustic stress and emotional sentiment.</p>", unsafe_allow_html=True)
+    with col2:
+        if not st.session_state.get("journey_active", False):
+            st.markdown("<br>", unsafe_allow_html=True)
+            if st.button("Next Step: Goals ➡️", type="primary", use_container_width=True, key="voice_next_top"):
+                st.session_state.current_page = "Goal Tracker"
+                st.rerun()
     st.markdown("---")
 
     # Load AI models for sentiment/transcription
@@ -179,4 +192,10 @@ def render():
                 calculate_and_save_mci(user_id)
             except:
                 pass
+
+        st.markdown("<br><br>", unsafe_allow_html=True)
+        button_label = "Next Step: Goal Setting ➡️" if st.session_state.get("journey_active", False) else "Continue to Goals ➡️"
+        if st.button(button_label, type="primary", use_container_width=True):
+            st.session_state.current_page = "Goal Tracker"
+            st.rerun()
 

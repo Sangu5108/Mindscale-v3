@@ -9,8 +9,21 @@ from database.db import save_nlp_response_analysis, save_nlp_session_summary, lo
 
 def render():
     """Render the Enhanced NLP Analysis Wizard."""
-    st.markdown("# 🧠 Behavioral & Linguistic Assessment")
-    st.markdown("This assessment measures emotional risk through both shared reflections and typing patterns.")
+    if st.session_state.get("journey_active", False):
+        st.markdown("<div style='text-align: center; color: #64748b; font-weight: 700; font-size: 0.9rem; letter-spacing: 0.1em; text-transform: uppercase;'>Step 2 of 5</div>", unsafe_allow_html=True)
+        st.progress(0.4)
+        st.markdown("<br>", unsafe_allow_html=True)
+
+    col1, col2 = st.columns([3, 1])
+    with col1:
+        st.markdown("<h1>🧠 Journal Analysis</h1>", unsafe_allow_html=True)
+        st.markdown("<p style='color: #64748b;'>We measure emotional risk through your shared reflections and typing patterns.</p>", unsafe_allow_html=True)
+    with col2:
+        if not st.session_state.get("journey_active", False):
+            st.markdown("<br>", unsafe_allow_html=True)
+            if st.button("Next Step: Emotion ➡️", type="primary", use_container_width=True, key="nlp_next_top"):
+                st.session_state.current_page = "Voice Analysis"
+                st.rerun()
     st.markdown("---")
 
     user_id = st.session_state.get("user_id")
@@ -134,8 +147,11 @@ def render():
                         st.write(f"**Keystroke Stress:** {q_data['keystroke_score']:.1f}%")
                         st.write(f"**Word Count:** {q_data['word_count']}")
 
-            if st.button("Go to Dashboard"):
-                st.session_state.current_page = "Dashboard"
+            
+            st.markdown("<br>", unsafe_allow_html=True)
+            button_label = "Next Step: Voice & Emotion ➡️" if st.session_state.get("journey_active", False) else "Continue to Voice Analysis ➡️"
+            if st.button(button_label, type="primary", use_container_width=True):
+                st.session_state.current_page = "Voice Analysis"
                 st.rerun()
 
     # Reset option (Sidebar)

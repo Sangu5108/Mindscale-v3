@@ -9,15 +9,56 @@ from database.db import (
     get_user_nlp_sessions
 )
 from emotion_engine.emotion_scoring import get_session_summary
-
+from utils.scoring import grade_from_score
 def render():
-    st.markdown("# 📊 Wellness Dashboard")
-    st.markdown("Your comprehensive mental health overview.")
-    st.markdown("---")
+    # Hero Section
+    st.markdown("<div style='text-align: center; margin-bottom: 2rem;'>", unsafe_allow_html=True)
+    st.markdown("# 🌅 Good Morning, Welcome to MindScale")
+    st.markdown("Your daily space for mental clarity and emotional balance.")
+    st.markdown("<br>", unsafe_allow_html=True)
+    
+    if st.button("✨ Start Analysis Journey", type="primary", use_container_width=True):
+        st.session_state.journey_active = True
+        st.session_state.current_page = "Questionnaire" # Step 1
+        st.rerun()
+        
+    st.markdown("</div>", unsafe_allow_html=True)
+    
+    # Quick Navigation Cards
+    st.markdown("### Quick Actions")
+    q1, q2, q3, q4, q5 = st.columns(5)
+    
+    with q1:
+        if st.button("📝 Assessments\nCheck your status", key="qnav_1", use_container_width=True):
+            st.session_state.journey_active = False
+            st.session_state.current_page = "Questionnaire"
+            st.rerun()
+    with q2:
+        if st.button("✍️ Journal\nAnalyze language", key="qnav_2", use_container_width=True):
+            st.session_state.journey_active = False
+            st.session_state.current_page = "NLP Analysis"
+            st.rerun()
+    with q3:
+        if st.button("🎤 Voice & Emotion\nAcoustic stress", key="qnav_3", use_container_width=True):
+            st.session_state.journey_active = False
+            st.session_state.current_page = "Voice Analysis"
+            st.rerun()
+    with q4:
+        if st.button("🤖 Chatbot\n24/7 Support", key="qnav_4", use_container_width=True):
+            st.session_state.journey_active = False
+            st.session_state.current_page = "Chatbot"
+            st.rerun()
+    with q5:
+        if st.button("🎯 Goals\nTrack progress", key="qnav_5", use_container_width=True):
+            st.session_state.journey_active = False
+            st.session_state.current_page = "Goal Tracker"
+            st.rerun()
+
+    st.markdown("<br><hr><br>", unsafe_allow_html=True)
 
     user_id = st.session_state.get("user_id")
     if not user_id:
-        st.info("Please log in to see your dashboard.")
+        st.info("Log in to see your personalized wellness data.")
         return
 
     # --- MindScale Index (MCI) Section ---
@@ -35,17 +76,30 @@ def render():
             values=[latest_mci['mindscale_composite_index'], 100 - latest_mci['mindscale_composite_index']],
             names=["MCI", "Goal"],
             hole=0.7,
-            color_discrete_sequence=['#10b981', '#f3f4f6'],
+            color_discrete_sequence=[grade_color, '#f1f5f9'],
             title="Current Wellness Index"
         )
         fig_gauge.update_traces(textinfo='none', hoverinfo='none')
         # Overlay the score in the middle using annotations
         fig_gauge.add_annotation(
-            text=f"<span style='font-size:3em; font-weight:bold;'>{latest_mci['mindscale_composite_index']:.0f}</span>",
+            text=f"<span style='font-size:3.5em; font-weight:800;'>{grade}</span>",
             showarrow=False,
-            font=dict(size=20, color="#10b981")
+            font=dict(size=24, color=grade_color)
+        )
+        # Make chart background transparent to match cards
+        fig_gauge.update_layout(
+             paper_bgcolor="rgba(0,0,0,0)",
+             plot_bgcolor="rgba(0,0,0,0)",
+             margin=dict(t=40, b=0, l=0, r=0)
         )
         st.plotly_chart(fig_gauge, use_container_width=True)
+
+        # Show prompt for Nearby Clinics on bad grades
+        if grade in ["D", "E"]:
+            st.error("We are noticing signs that you might be struggling. We strongly recommend you visit a nearby clinic for professional care.")
+            if st.button("🏥 Find Nearby Clinics", use_container_width=True):
+                st.session_state.current_page = "Nearby Clinics"
+                st.rerun()
         
         # 2. AI Insight Generator
         if latest_mci.get('analysis_insight'):

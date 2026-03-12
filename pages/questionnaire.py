@@ -11,8 +11,21 @@ from database.db import (
 )
 
 def render():
-    st.markdown("# 📝 Holistic Assessment Center")
-    st.markdown("Please complete the following assessments to help us understand your wellness profile.")
+    if st.session_state.get("journey_active", False):
+        st.markdown("<div style='text-align: center; color: #64748b; font-weight: 700; font-size: 0.9rem; letter-spacing: 0.1em; text-transform: uppercase;'>Step 1 of 5</div>", unsafe_allow_html=True)
+        st.progress(0.2)
+        st.markdown("<br>", unsafe_allow_html=True)
+
+    col1, col2 = st.columns([3, 1])
+    with col1:
+        st.markdown("<h1>📝 Mental Health Assessment</h1>", unsafe_allow_html=True)
+        st.markdown("<p style='color: #64748b;'>Please answer these questions to help us understand your baseline wellness profile.</p>", unsafe_allow_html=True)
+    with col2:
+        if not st.session_state.get("journey_active", False):
+            st.markdown("<br>", unsafe_allow_html=True)
+            if st.button("Next Step: Journal ➡️", type="primary", use_container_width=True, key="quest_next_top"):
+                st.session_state.current_page = "NLP Analysis"
+                st.rerun()
     st.markdown("---")
 
     user_id = st.session_state.get("user_id")
@@ -145,10 +158,11 @@ def render():
                 st.session_state.emotion_log = []
             
             st.balloons()
-            st.success("✨ All assessments completed! Your wellness profile has been updated.")
-            if st.button("Go to Dashboard"):
-                # Simplified navigation
-                st.session_state.current_page = "Dashboard"
+            st.success("✨ Clinical assessment saved! Your profile baseline is locked in.")
+            
+            button_label = "Next Step: Journal Entry ➡️" if st.session_state.get("journey_active", False) else "Analyze Journal ➡️"
+            if st.button(button_label, type="primary", use_container_width=True):
+                st.session_state.current_page = "NLP Analysis"
                 st.rerun()
 
     # Reset option if someone wants to start over

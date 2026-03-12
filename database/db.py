@@ -552,3 +552,26 @@ def get_user_nlp_sessions(user_id: int, limit: int = 20):
     conn.close()
     return [dict(r) for r in rows]
 
+def get_latest_mci(user_id: int):
+    """Retrieve the most recent MindScale Composite Index score."""
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute(
+        "SELECT * FROM mindscale_scores WHERE user_id = ? ORDER BY date DESC LIMIT 1",
+        (user_id,)
+    )
+    row = cursor.fetchone()
+    conn.close()
+    return dict(row) if row else None
+
+def get_mci_history(user_id: int, limit: int = 30):
+    """Retrieve historical MCI scores for charting."""
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute(
+        "SELECT * FROM mindscale_scores WHERE user_id = ? ORDER BY date DESC LIMIT ?",
+        (user_id, limit)
+    )
+    rows = cursor.fetchall()
+    conn.close()
+    return [dict(r) for r in rows]

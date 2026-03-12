@@ -59,7 +59,6 @@ def render():
             st.markdown(message["content"])
 
     # UI Enhancement: Chat Input
-    st.markdown("---")
     prompt = st.chat_input("Share how you're feeling...")
 
     # Process Input
